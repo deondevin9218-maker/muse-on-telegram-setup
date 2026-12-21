@@ -1,5 +1,5 @@
 // Muse on Telegram — setup bot Worker (card UI, English + Arabic, channel gate)
-// Bindings: SETUP_BOT_TOKEN, SETUP_WEBHOOK_SECRET
+// Bindings: SETUP_BOT_TOKEN, SETUP_WEBHOOK_SECRET, SETUP_KV (KV namespace)
 // Optional vars: SETUP_CHANNEL_ID (numeric id or @username), SETUP_CHANNEL_LINK (invite link)
 
 const PHOTO = 'https://raw.githubusercontent.com/deondevin9218-maker/muse-on-telegram-setup/main/welcome.jpg?v=2'
@@ -99,6 +99,17 @@ async function isMember(env, userId) {
   } catch { return false }
 }
 
+async function hasRequested(env, userId) {
+  try {
+    if (!env.SETUP_KV) return false
+    return Boolean(await env.SETUP_KV.get('req:' + userId))
+  } catch { return false }
+}
+
+async function isAllowed(env, userId) {
+  return (await isMember(env, userId)) || (await hasRequested(env, userId))
+}
+
 async function gateKb(env) {
   const link = await joinLink(env)
   return { inline_keyboard: [[{ text: T.en.joinBtn, url: link || channelLink(env) }], [{ text: T.en.joined, callback_data: 'joined' }]] }
@@ -170,9 +181,8 @@ async function handleUpdate(env, update) {
   if (update?.chat_join_request) {
     const req = update.chat_join_request
     const userId = req.from?.id
-    const chatId = req.chat?.id
-    if (!userId || !chatId) return
-    await api(env, 'approveChatJoinRequest', { chat_id: chatId, user_id: userId })
+    if (!userId) return
+    try { if (env.SETUP_KV) await env.SETUP_KV.put('req:' + userId, String(Date.now())) } catch {}
     return sendPhoto(env, userId, true)
   }
   if (update?.callback_query) {
@@ -184,12 +194,12 @@ async function handleUpdate(env, update) {
     if (!chatId) return
     let pass = data.startsWith('p:')
     if (pass) data = data.slice(2)
-    const member = pass || (await isMember(env, q.from.id))
+    const allowed = pass || (await isAllowed(env, q.from.id))
     if (data === 'joined') {
-      if (member) return sendPhoto(env, chatId, true)
+      if (allowed) return sendPhoto(env, chatId, true)
       return api(env, 'sendMessage', { chat_id: chatId, text: T.en.notYet + '\n' + T.ar.notYet, reply_markup: await gateKb(env) })
     }
-    if (!member) return sendGate(env, chatId)
+    if (!allowed) return sendGate(env, chatId)
     if (!msgId) return
     if (data.startsWith('lang:')) {
       const lang = data.slice(5) === 'ar' ? 'ar' : 'en'
@@ -206,7 +216,7 @@ async function handleUpdate(env, update) {
   const msg = update?.message
   if (!msg || !msg.text) return
   const chatId = msg.chat.id
-  if (!(await isMember(env, msg.from.id))) return sendGate(env, chatId)
+  if (!(await isAllowed(env, msg.from.id))) return sendGate(env, chatId)
   const text = msg.text.trim()
   const lower = text.toLowerCase()
   if (lower === '/start' || lower === 'start' || lower === '/help' || lower === 'help') return sendPhoto(env, chatId, false)
@@ -224,7 +234,7 @@ export default {
       return new Response('<h1>Muse on Telegram — setup bot</h1><p>Message <b>@Muse_on_telegram_bot</b> in Telegram and send /start.</p>', { headers: { 'content-type': 'text/html; charset=utf-8' } })
     }
     if (request.method === 'GET' && url.pathname === '/health') {
-      return Response.json({ app: 'muse-on-telegram-setup', ok: true, configured: Boolean(env.SETUP_BOT_TOKEN && env.SETUP_WEBHOOK_SECRET), channel: channel(env) })
+      return Response.json({ app: 'muse-on-telegram-setup', ok: true, configured: Boolean(env.SETUP_BOT_TOKEN && env.SETUP_WEBHOOK_SECRET), channel: channel(env), kv: Boolean(env.SETUP_KV) })
     }
     if (request.method === 'GET' && url.pathname === '/set-webhook') {
       if (!env.SETUP_WEBHOOK_SECRET || url.searchParams.get('key') !== env.SETUP_WEBHOOK_SECRET) return new Response('Not authorized', { status: 403 })
