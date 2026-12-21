@@ -1,16 +1,19 @@
 // Muse on Telegram — setup bot Worker (card UI, English + Arabic, channel gate)
 // Bindings: SETUP_BOT_TOKEN, SETUP_WEBHOOK_SECRET
+// Optional vars: SETUP_CHANNEL_ID (numeric id or @username), SETUP_CHANNEL_LINK (invite link)
 
 const PHOTO = 'https://raw.githubusercontent.com/deondevin9218-maker/muse-on-telegram-setup/main/welcome.jpg?v=2'
-const CHANNEL = '@Agentnewsw'
-const CHANNEL_LINK = 'https://t.me/Agentnewsw'
+const DEFAULT_CHANNEL = '@Agentnewsw'
+const DEFAULT_CHANNEL_LINK = 'https://t.me/Agentnewsw'
+const channel = (env) => (env.SETUP_CHANNEL_ID || DEFAULT_CHANNEL).trim()
+const channelLink = (env) => (env.SETUP_CHANNEL_LINK || DEFAULT_CHANNEL_LINK).trim()
 
 const T = {
   en: {
     ask: 'Muse on Telegram\nChoose your language.',
     home: 'Muse on Telegram\nPut your Muse AI agent on Telegram — text, photos and video, both ways.\n\n7 short steps, about 10 minutes.\nTap Next to follow, or Steps for the list.\n\nTip: grey names copy on tap; blue links open on tap.',
     steps: [
-      'Step 1 — Your Telegram bot\nOpen @BotFather (it opens as an app) and send <code>/newbot</code>. Pick a name and a username ending in bot.\n\nCopy the token he sends — you paste it in Cloudflare in step 3. Keep it out of chats.',
+      'Step 1 — Make your bot\nOpen @BotFather (it opens as an app), send <code>/newbot</code>, pick a name and a username ending in bot.\n\nBotFather shows your bot with a token box — tap Copy. You paste it in Cloudflare in step 3.',
       'Step 2 — Deploy\nOpen this link:\nhttps://deploy.workers.cloudflare.com/?url=https://github.com/deondevin9218-maker/muse-on-telegram\n\nSign in, connect GitHub, press Create. The wizard asks for some secrets — bump into them here and fill them when you read step 3.\n\nCopy your Worker URL when it says Ready.',
       'Step 3 — Cloudflare settings\nYour Worker → Settings → Variables and Secrets → Add.\n\nAs Secret:\n\n<code>TELEGRAM_BOT_TOKEN</code>\nthe token BotFather gave you in step 1\n\n<code>TELEGRAM_WEBHOOK_SECRET</code>\ntap Generate below, keep it for step 5\n\nAs Variable:\n\n<code>TELEGRAM_ALLOWED_USER_ID</code>\nyour ID from @userinfobot\n\n<code>TELEGRAM_CHAT_ID</code>\nthe same ID\n\nTip: tap a grey name to copy.',
       'Step 4 — Connect Muse\nIn muse.ai tell Muse:\n\nAdd a custom connector named Muse Knock for <code>https://YOUR-WORKER/mcp</code> with Bearer token <code>MCP_ADMIN_TOKEN</code>\n\nOpen the Connect card and paste the token.\n\nIn an Alerts side chat ask Muse:\nCreate a browser setup link for this chat with MuseKnock.\n\nOpen the link right away and sign in.',
@@ -24,15 +27,16 @@ const T = {
     genResult: (s) => 'TELEGRAM_WEBHOOK_SECRET\ntap the code to copy:\n\n<code>' + s + '</code>\n\nPut it in Cloudflare as a Secret, and use the same text in the step 5 link.',
     backHome: '⌂ Home', stepTitle: 'Step',
     checkAsk: 'Send: /check https://your-worker.workers.dev',
-    gate: 'To use this bot, join our channel first.',
+    gate: 'To use this bot, request to join our channel first (admin approves), then tap I joined.',
+    joinBtn: 'Request to join',
     joined: 'I joined ✅',
-    notYet: 'You are not in the channel yet — join, then tap I joined.',
+    notYet: 'Not in the channel yet — request to join, wait for approval, then tap I joined.',
   },
   ar: {
     ask: 'Muse on Telegram\nاختر لغتك.',
     home: 'Muse on Telegram\nضع وكيل Muse الخاص بك على تليجرام — نصوص وصور وفيديو في الاتجاهين.\n\n7 خطوات قصيرة، نحو 10 دقائق.\nاضغط التالي للمتابعة، أو الخطوات للقائمة.\n\nملاحظة: الأسماء الرمادية تنسخ بلمسة، والروابط الزرقاء تفتح بلمسة.',
     steps: [
-      'الخطوة 1 — بوتك على تليجرام\nافتح @BotFather (صار تطبيقًا) وأرسل <code>/newbot</code>. اختر اسمًا ومعرّفًا ينتهي بـ bot.\n\nانسخ التوكن — ستضعه في Cloudflare في الخطوة 3. لا تضعه في أي محادثة.',
+      'الخطوة 1 — اعمل بوتك\nافتح @BotFather وأرسل <code>/newbot</code>، اختر اسمًا وعنوانًا ينتهي بـ bot.\n\nBotFather يعرض بوتك مع خانة توكن — اضغط Copy. هنحطه في Cloudflare في الخطوة 3.',
       'الخطوة 2 — النشر\nافتح هذا الرابط:\nhttps://deploy.workers.cloudflare.com/?url=https://github.com/deondevin9218-maker/muse-on-telegram\n\nسجّل الدخول واربط GitHub واضغط Create. الويزارد يطلب بعض الأسرار — ستجده مشروحة في الخطوة 3.\n\nانسخ رابط العامل عند ظهور Ready.',
       'الخطوة 3 — إعدادات Cloudflare\nالعامل ← Settings ← Variables and Secrets ← Add.\n\nبنوع Secret:\n\n<code>TELEGRAM_BOT_TOKEN</code>\nتوكن BotFather من الخطوة 1\n\n<code>TELEGRAM_WEBHOOK_SECRET</code>\nاضغط توليد بالأسفل واحفظه للخطوة 5\n\nبنوع Variable:\n\n<code>TELEGRAM_ALLOWED_USER_ID</code>\nمعرّفك من @userinfobot\n\n<code>TELEGRAM_CHAT_ID</code>\nنفس المعرّف\n\nملاحظة: اضغط على الاسم الرمادي لنسخه.',
       'الخطوة 4 — ربط Muse\nفي muse.ai قل لـ Muse:\n\nAdd a custom connector named Muse Knock for <code>https://YOUR-WORKER/mcp</code> with Bearer token <code>MCP_ADMIN_TOKEN</code>\n\nافتح بطاقة الربط وضع التوكن هناك.\n\nفي محادثة جانبية باسم Alerts اطلب من Muse:\nCreate a browser setup link for this chat with MuseKnock.\n\nوافتح الرابط فورًا وسجّل الدخول.',
@@ -46,9 +50,10 @@ const T = {
     genResult: (s) => 'TELEGRAM_WEBHOOK_SECRET\nاضغط على الكود لنسخه:\n\n<code>' + s + '</code>\n\nضعه في Cloudflare بنوع Secret، واستخدم نفس النص في رابط الخطوة 5.',
     backHome: '⌂ الرئيسية', stepTitle: 'خطوة',
     checkAsk: 'أرسل: /check https://your-worker.workers.dev',
-    gate: 'لاستخدام هذا البوت، انضم إلى قناتنا أولاً.',
+    gate: 'لاستخدام البوت، اطلب الانضمام لقناتنا الأول (الأدمن يوافق)، وبعدها اضغط انضممت.',
+    joinBtn: 'اطلب الانضمام',
     joined: 'انضممت ✅',
-    notYet: 'لم تنضم إلى القناة بعد — انضم ثم اضغط انضممت.',
+    notYet: 'لسه مش في القناة — اطلب الانضمام، استنى الموافقة، وبعدين اضغط انضممت.',
   },
 }
 
@@ -84,19 +89,20 @@ async function api(env, method, payload) {
 
 async function isMember(env, userId) {
   try {
-    const r = await fetch(`https://api.telegram.org/bot${env.SETUP_BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(CHANNEL)}&user_id=${userId}`)
+    const r = await fetch(`https://api.telegram.org/bot${env.SETUP_BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(channel(env))}&user_id=${userId}`)
     const j = await r.json()
     const s = j?.result?.status
     return Boolean(j.ok && (s === 'creator' || s === 'administrator' || s === 'member'))
   } catch { return false }
 }
 
-function gateKb() {
-  return { inline_keyboard: [[{ text: 'Join channel', url: CHANNEL_LINK }], [{ text: 'I joined ✅', callback_data: 'joined' }]] }
+function gateKb(env, lang) {
+  const L = T[lang || 'en']
+  return { inline_keyboard: [[{ text: L.joinBtn, url: channelLink(env) }], [{ text: L.joined, callback_data: 'joined' }]] }
 }
 
 async function sendGate(env, chatId) {
-  await api(env, 'sendMessage', { chat_id: chatId, text: T.en.gate, reply_markup: gateKb() })
+  await api(env, 'sendMessage', { chat_id: chatId, text: T.en.gate + '\n' + T.ar.gate, reply_markup: gateKb(env, 'en') })
 }
 
 function randomStr(n) {
@@ -155,7 +161,7 @@ async function handleUpdate(env, update) {
     const member = await isMember(env, q.from.id)
     if (data === 'joined') {
       if (member) return sendPhoto(env, chatId)
-      return api(env, 'sendMessage', { chat_id: chatId, text: T.en.notYet, reply_markup: gateKb() })
+      return api(env, 'sendMessage', { chat_id: chatId, text: T.en.notYet + '\n' + T.ar.notYet, reply_markup: gateKb(env, 'en') })
     }
     if (!member) return sendGate(env, chatId)
     if (!msgId) return
@@ -192,7 +198,7 @@ export default {
       return new Response('<h1>Muse on Telegram — setup bot</h1><p>Message <b>@Muse_on_telegram_bot</b> in Telegram and send /start.</p>', { headers: { 'content-type': 'text/html; charset=utf-8' } })
     }
     if (request.method === 'GET' && url.pathname === '/health') {
-      return Response.json({ app: 'muse-on-telegram-setup', ok: true, configured: Boolean(env.SETUP_BOT_TOKEN && env.SETUP_WEBHOOK_SECRET) })
+      return Response.json({ app: 'muse-on-telegram-setup', ok: true, configured: Boolean(env.SETUP_BOT_TOKEN && env.SETUP_WEBHOOK_SECRET), channel: channel(env) })
     }
     if (request.method === 'GET' && url.pathname === '/set-webhook') {
       if (!env.SETUP_WEBHOOK_SECRET || url.searchParams.get('key') !== env.SETUP_WEBHOOK_SECRET) return new Response('Not authorized', { status: 403 })
