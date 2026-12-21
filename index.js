@@ -1,7 +1,7 @@
 // Muse on Telegram — setup bot Worker (card UI, English + Arabic, channel gate)
 // Bindings: SETUP_BOT_TOKEN, SETUP_WEBHOOK_SECRET
 
-const PHOTO = 'https://raw.githubusercontent.com/deondevin9218-maker/muse-on-telegram-setup/main/welcome.jpg'
+const PHOTO = 'https://raw.githubusercontent.com/deondevin9218-maker/muse-on-telegram-setup/main/welcome.jpg?v=2'
 const CHANNEL = '@Agentnewsw'
 const CHANNEL_LINK = 'https://t.me/Agentnewsw'
 
