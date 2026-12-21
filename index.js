@@ -43,7 +43,7 @@ const T = {
       'الخطوة 4 — ربط Muse\nفي muse.ai قل لـ Muse:\n\nAdd a custom connector named Muse Knock for <code>https://YOUR-WORKER/mcp</code> with Bearer token <code>MCP_ADMIN_TOKEN</code>\n\nافتح بطاقة الربط وضع التوكن هناك.\n\nفي محادثة جانبية باسم Alerts اطلب من Muse:\nCreate a browser setup link for this chat with MuseKnock.\n\nوافتح الرابط فورًا وسجّل الدخول.',
       'الخطوة 5 — الويب هوك\nافتح هذا الرابط في المتصفح (مع توكن البوت وسر الويب هوك من الخطوة 3):\n\nhttps://api.telegram.org/botTOKEN/setWebhook?url=https://YOUR-WORKER/v1/hooks/telegram&amp;secret_token=YOUR_WEBHOOK_SECRET\n\nيجب أن يظهر Webhook was set.',
       'الخطوة 6 — ردود Muse في تليجرام\nفي محادثة Alerts قل لـ Muse:\n\nRefresh the MuseKnock tools. Answer Telegram messages with <code>send_telegram_message</code>. Send videos with POST <code>https://YOUR-WORKER/v1/telegram/media?kind=video</code> (Bearer <code>MCP_ADMIN_TOKEN</code>, raw bytes, Content-Type video/mp4).\n\nوافق على بطاقات الأذونات واختر Always allow لهذا الموقع.',
-      'الخطوة 7 — جرّب\nأرسل رسالة لبوتك. ستظهر في Alerts ويرد Muse عليك في تليجرام.\n\nأرسل صورة واسأل: ما هذه؟ — يستطيع رؤيتها.\n\nعلقت؟ أرسل <code>/check https://your-worker.workers.dev</code> لتعرف ما أُنجز.',
+      'الخطوة 7 — جرّب\nأرسل رسالة لبوتك. ستظهر في Alerts ويرد Muse عليك في تليجرام.\n\nأرسل صورة واسأل: ما هي؟ — يستطيع رؤيتها.\n\nعلقت؟ أرسل <code>/check https://your-worker.workers.dev</code> لتعرف ما أُنجز.',
     ],
     menu: 'الخطوات — اختر واحدة:',
     prev: 'السابق', next: 'التالي', start: 'ابدأ ◂', menuLabel: '☰ الخطوات', checkLabel: '🔍 فحص',
@@ -61,17 +61,18 @@ const T = {
 
 const TOTAL = 7
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const P = (pass, data) => (pass ? 'p:' + data : data)
 
-function kb(lang, screen) {
+function kb(lang, screen, pass) {
   const L = T[lang]
-  if (screen === 'home') return { inline_keyboard: [[{ text: L.start, callback_data: `s:${lang}:1` }], [{ text: L.menuLabel, callback_data: `m:${lang}` }]] }
+  if (screen === 'home') return { inline_keyboard: [[{ text: L.start, callback_data: P(pass, `s:${lang}:1`) }], [{ text: L.menuLabel, callback_data: P(pass, `m:${lang}`) }]] }
   if (screen === 'menu') {
-    return { inline_keyboard: [[{ text: '1', callback_data: `s:${lang}:1` }, { text: '2', callback_data: `s:${lang}:2` }, { text: '3', callback_data: `s:${lang}:3` }, { text: '4', callback_data: `s:${lang}:4` }], [{ text: '5', callback_data: `s:${lang}:5` }, { text: '6', callback_data: `s:${lang}:6` }, { text: '7', callback_data: `s:${lang}:7` }], [{ text: L.backHome, callback_data: `s:${lang}:0` }]] }
+    return { inline_keyboard: [[1, 2, 3, 4].map(i => ({ text: String(i), callback_data: P(pass, `s:${lang}:${i}`) })), [5, 6, 7].map(i => ({ text: String(i), callback_data: P(pass, `s:${lang}:${i}`) })), [{ text: L.backHome, callback_data: P(pass, `s:${lang}:0`) }]] }
   }
   const n = Number(screen)
-  const row = [{ text: L.prev, callback_data: `s:${lang}:${Math.max(1, n - 1)}` }, { text: `${L.stepTitle} ${n}/${TOTAL}`, callback_data: `m:${lang}` }, { text: L.next, callback_data: `s:${lang}:${Math.min(TOTAL, n + 1)}` }]
-  const rows = [row, [{ text: L.menuLabel, callback_data: `m:${lang}` }, { text: L.checkLabel, callback_data: `c:${lang}` }]]
-  if (n === 3) rows.push([{ text: L.genLabel, callback_data: `w:${lang}` }])
+  const row = [{ text: L.prev, callback_data: P(pass, `s:${lang}:${Math.max(1, n - 1)}`) }, { text: `${L.stepTitle} ${n}/${TOTAL}`, callback_data: P(pass, `m:${lang}`) }, { text: L.next, callback_data: P(pass, `s:${lang}:${Math.min(TOTAL, n + 1)}`) }]
+  const rows = [row, [{ text: L.menuLabel, callback_data: P(pass, `m:${lang}`) }, { text: L.checkLabel, callback_data: P(pass, `c:${lang}`) }]]
+  if (n === 3) rows.push([{ text: L.genLabel, callback_data: P(pass, `w:${lang}`) }])
   return { inline_keyboard: rows }
 }
 
@@ -130,17 +131,17 @@ function randomStr(n) {
   return Array.from(bytes, b => alphabet[b % alphabet.length]).join('')
 }
 
-async function sendPhoto(env, chatId) {
+async function sendPhoto(env, chatId, pass) {
   await api(env, 'sendPhoto', {
     chat_id: chatId, photo: PHOTO, caption: T.en.ask, parse_mode: 'HTML',
-    reply_markup: { inline_keyboard: [[{ text: 'English 🇬🇧', callback_data: 'lang:en' }, { text: 'العربية', callback_data: 'lang:ar' }]] },
+    reply_markup: { inline_keyboard: [[{ text: 'English 🇬🇧', callback_data: P(pass, 'lang:en') }, { text: 'العربية', callback_data: P(pass, 'lang:ar') }]] },
   })
 }
 
-async function showCard(env, chatId, messageId, lang, screen) {
+async function showCard(env, chatId, messageId, lang, screen, pass) {
   await api(env, 'editMessageCaption', {
     chat_id: chatId, message_id: messageId, caption: cardText(lang, screen), parse_mode: 'HTML',
-    reply_markup: kb(lang, screen === 'home' ? 'home' : screen),
+    reply_markup: kb(lang, screen === 'home' ? 'home' : screen, pass),
   })
 }
 
@@ -176,31 +177,33 @@ async function handleUpdate(env, update) {
     const chatId = req.chat?.id
     if (!userId || !chatId) return
     await api(env, 'approveChatJoinRequest', { chat_id: chatId, user_id: userId })
-    return sendPhoto(env, userId)
+    return sendPhoto(env, userId, true)
   }
   if (update?.callback_query) {
     const q = update.callback_query
     await api(env, 'answerCallbackQuery', { callback_query_id: q.id })
-    const data = q.data || ''
+    let data = q.data || ''
     const chatId = q.message?.chat?.id
     const msgId = q.message?.message_id
     if (!chatId) return
-    if (data === 'joinreq') return sendPhoto(env, chatId)
-    const member = await isMember(env, q.from.id)
+    let pass = data.startsWith('p:')
+    if (pass) data = data.slice(2)
+    if (data === 'joinreq') return sendPhoto(env, chatId, true)
+    const member = pass || (await isMember(env, q.from.id))
     if (data === 'joined') {
-      if (member) return sendPhoto(env, chatId)
+      if (member) return sendPhoto(env, chatId, true)
       return api(env, 'sendMessage', { chat_id: chatId, text: T.en.notYet + '\n' + T.ar.notYet, reply_markup: await gateKb(env, 'en') })
     }
     if (!member) return sendGate(env, chatId)
     if (!msgId) return
     if (data.startsWith('lang:')) {
       const lang = data.slice(5) === 'ar' ? 'ar' : 'en'
-      return showCard(env, chatId, msgId, lang, 'home')
+      return showCard(env, chatId, msgId, lang, 'home', pass)
     }
     const [kind, lang, n] = data.split(':')
     const L = lang === 'ar' ? 'ar' : 'en'
-    if (kind === 'm') return showCard(env, chatId, msgId, L, 'menu')
-    if (kind === 's') return showCard(env, chatId, msgId, L, n === '0' ? 'home' : n || '1')
+    if (kind === 'm') return showCard(env, chatId, msgId, L, 'menu', pass)
+    if (kind === 's') return showCard(env, chatId, msgId, L, n === '0' ? 'home' : n || '1', pass)
     if (kind === 'c') return api(env, 'sendMessage', { chat_id: chatId, text: T[L].checkAsk })
     if (kind === 'w') return api(env, 'sendMessage', { chat_id: chatId, text: T[L].genResult(randomStr(32)), parse_mode: 'HTML' })
     return
@@ -211,12 +214,12 @@ async function handleUpdate(env, update) {
   if (!(await isMember(env, msg.from.id))) return sendGate(env, chatId)
   const text = msg.text.trim()
   const lower = text.toLowerCase()
-  if (lower === '/start' || lower === 'start' || lower === '/help' || lower === 'help') return sendPhoto(env, chatId)
+  if (lower === '/start' || lower === 'start' || lower === '/help' || lower === 'help') return sendPhoto(env, chatId, false)
   if (lower.startsWith('/check')) {
     const ar = /[\u0600-\u06FF]/.test(text)
     return checkWorker(env, chatId, text.slice(6).trim(), ar ? 'ar' : 'en')
   }
-  return sendPhoto(env, chatId)
+  return sendPhoto(env, chatId, false)
 }
 
 export default {
