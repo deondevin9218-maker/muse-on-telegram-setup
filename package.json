@@ -1,0 +1,9 @@
+{
+  "name": "muse-on-telegram-setup",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Setup bot for Muse on Telegram",
+  "scripts": {
+    "deploy": "wrangler deploy"
+  }
+}
