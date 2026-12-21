@@ -4,7 +4,7 @@
 
 const PHOTO = 'https://raw.githubusercontent.com/deondevin9218-maker/muse-on-telegram-setup/main/welcome.jpg?v=2'
 const DEFAULT_CHANNEL = '@Agentnewsw'
-const DEFAULT_CHANNEL_LINK = 'https://t.me/Agentnewsw'
+const DEFAULT_CHANNEL_LINK = 'https://t.me/+WRpcW9juRaJkMTI0'
 const channel = (env) => (env.SETUP_CHANNEL_ID || DEFAULT_CHANNEL).trim()
 const channelLink = (env) => (env.SETUP_CHANNEL_LINK || DEFAULT_CHANNEL_LINK).trim()
 
@@ -27,10 +27,10 @@ const T = {
     genResult: (s) => 'TELEGRAM_WEBHOOK_SECRET\ntap the code to copy:\n\n<code>' + s + '</code>\n\nPut it in Cloudflare as a Secret, and use the same text in the step 5 link.',
     backHome: '⌂ Home', stepTitle: 'Step',
     checkAsk: 'Send: /check https://your-worker.workers.dev',
-    gate: 'To use this bot, request to join our channel first, then tap I joined.',
-    joinBtn: 'Request to join',
+    gate: 'To use this bot, join our channel first, then tap I joined.',
+    joinBtn: 'Join channel',
     joined: 'I joined ✅',
-    notYet: 'Not in the channel yet — tap Request to join, then tap I joined.',
+    notYet: 'Not in the channel yet — tap Join channel, then tap I joined.',
     approved: 'You are in — let us start.',
   },
   ar: {
@@ -51,10 +51,10 @@ const T = {
     genResult: (s) => 'TELEGRAM_WEBHOOK_SECRET\nاضغط على الكود لنسخه:\n\n<code>' + s + '</code>\n\nضعه في Cloudflare بنوع Secret، واستخدم نفس النص في رابط الخطوة 5.',
     backHome: '⌂ الرئيسية', stepTitle: 'خطوة',
     checkAsk: 'أرسل: /check https://your-worker.workers.dev',
-    gate: 'لاستخدام البوت، اطلب الانضمام لقناتنا الأول وبعدين اضغط انضممت.',
-    joinBtn: 'اطلب الانضمام',
+    gate: 'لاستخدام البوت، انضم لقناتنا الأول وبعدين اضغط انضممت.',
+    joinBtn: 'انضم للقناة',
     joined: 'انضممت ✅',
-    notYet: 'لسه مش في القناة — اضغط اطلب الانضمام وبعدين اضغط انضممت.',
+    notYet: 'لسه مش في القناة — اضغط انضم للقناة وبعدين اضغط انضممت.',
     approved: 'أهلاً بيك — يلا نبدأ.',
   },
 }
@@ -99,6 +99,11 @@ async function isMember(env, userId) {
   } catch { return false }
 }
 
+async function gateKb(env) {
+  const link = await joinLink(env)
+  return { inline_keyboard: [[{ text: T.en.joinBtn, url: link || channelLink(env) }], [{ text: T.en.joined, callback_data: 'joined' }]] }
+}
+
 async function joinLink(env) {
   try {
     const r = await fetch(`https://api.telegram.org/bot${env.SETUP_BOT_TOKEN}/createChatInviteLink`, {
@@ -112,17 +117,8 @@ async function joinLink(env) {
   return null
 }
 
-async function gateKb(env, lang) {
-  const L = T[lang || 'en']
-  const link = await joinLink(env)
-  const first = link
-    ? { text: L.joinBtn, url: link }
-    : { text: L.joinBtn, callback_data: 'joinreq' }
-  return { inline_keyboard: [[first], [{ text: L.joined, callback_data: 'joined' }]] }
-}
-
 async function sendGate(env, chatId) {
-  await api(env, 'sendMessage', { chat_id: chatId, text: T.en.gate + '\n' + T.ar.gate, reply_markup: await gateKb(env, 'en') })
+  await api(env, 'sendMessage', { chat_id: chatId, text: T.en.gate + '\n' + T.ar.gate, reply_markup: await gateKb(env) })
 }
 
 function randomStr(n) {
@@ -188,11 +184,10 @@ async function handleUpdate(env, update) {
     if (!chatId) return
     let pass = data.startsWith('p:')
     if (pass) data = data.slice(2)
-    if (data === 'joinreq') return sendPhoto(env, chatId, true)
     const member = pass || (await isMember(env, q.from.id))
     if (data === 'joined') {
       if (member) return sendPhoto(env, chatId, true)
-      return api(env, 'sendMessage', { chat_id: chatId, text: T.en.notYet + '\n' + T.ar.notYet, reply_markup: await gateKb(env, 'en') })
+      return api(env, 'sendMessage', { chat_id: chatId, text: T.en.notYet + '\n' + T.ar.notYet, reply_markup: await gateKb(env) })
     }
     if (!member) return sendGate(env, chatId)
     if (!msgId) return
