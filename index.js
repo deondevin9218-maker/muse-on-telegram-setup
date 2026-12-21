@@ -98,25 +98,12 @@ async function isMember(env, userId) {
   } catch { return false }
 }
 
-async function joinLink(env) {
-  try {
-    const r = await fetch(`https://api.telegram.org/bot${env.SETUP_BOT_TOKEN}/createChatInviteLink`, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: channel(env), creates_join_request: true, name: 'setup bot' }),
-    })
-    const j = await r.json()
-    if (j?.ok && j.result?.invite_link) return j.result.invite_link
-  } catch {}
-  return channelLink(env)
-}
-
-async function gateKb(env, lang) {
-  const L = T[lang || 'en']
-  return { inline_keyboard: [[{ text: L.joinBtn, url: await joinLink(env) }], [{ text: L.joined, callback_data: 'joined' }]] }
+function gateKb() {
+  return { inline_keyboard: [[{ text: 'Request to join', callback_data: 'joinreq' }]] }
 }
 
 async function sendGate(env, chatId) {
-  await api(env, 'sendMessage', { chat_id: chatId, text: T.en.gate + '\n' + T.ar.gate, reply_markup: await gateKb(env, 'en') })
+  await api(env, 'sendMessage', { chat_id: chatId, text: T.en.gate + '\n' + T.ar.gate, reply_markup: gateKb() })
 }
 
 function randomStr(n) {
@@ -180,10 +167,11 @@ async function handleUpdate(env, update) {
     const chatId = q.message?.chat?.id
     const msgId = q.message?.message_id
     if (!chatId) return
+    if (data === 'joinreq') return sendPhoto(env, chatId)
     const member = await isMember(env, q.from.id)
     if (data === 'joined') {
       if (member) return sendPhoto(env, chatId)
-      return api(env, 'sendMessage', { chat_id: chatId, text: T.en.notYet + '\n' + T.ar.notYet, reply_markup: await gateKb(env, 'en') })
+      return api(env, 'sendMessage', { chat_id: chatId, text: T.en.notYet + '\n' + T.ar.notYet, reply_markup: gateKb() })
     }
     if (!member) return sendGate(env, chatId)
     if (!msgId) return
