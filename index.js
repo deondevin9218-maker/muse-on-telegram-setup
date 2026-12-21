@@ -55,17 +55,6 @@ const INTRO = `Hi! I'm the setup guide for *Muse on Telegram* — a small free W
   `Already deployed? Send /check <your worker URL> and I'll see how far it is set up.\n` +
   `I never ask for tokens or passwords — keep those in Cloudflare and Muse.`
 
-const WELCOME = `Welcome to *Muse on Telegram* setup.\n\n` +
-  `Here are the steps — tap one or send its number:\n` +
-  `/1 Deploy the Worker\n` +
-  `/2 Create your Telegram bot\n` +
-  `/3 Add settings in Cloudflare\n` +
-  `/4 Connect Muse\n` +
-  `/5 Point the bot at your Worker\n` +
-  `/6 Teach Muse to reply in Telegram\n` +
-  `/7 Test\n\n` +
-  `Or send /check <your worker URL> to see what's already done.`
-
 function keyboard() {
   return {
     inline_keyboard: [
@@ -121,7 +110,7 @@ async function handleUpdate(env, update) {
       const n = data.split(':')[1]
       return send(env, q.message.chat.id, STEPS[n] || 'Unknown step.', keyboard())
     }
-    if (data === 'check') return send(env, q.message.chat.id, 'Send /check and paste your Worker URL:\n/check https://museknock.yourname.workers.dev')
+    if (data === 'check') return send(env, q.message.chat.id, 'Send /check and paste your Worker URL:\n/check https://musenock.yourname.workers.dev')
     return
   }
   const msg = update?.message
@@ -144,6 +133,24 @@ export default {
     }
     if (request.method === 'GET' && url.pathname === '/health') {
       return Response.json({ app: 'muse-on-telegram-setup', ok: true, configured: Boolean(env.SETUP_BOT_TOKEN && env.SETUP_WEBHOOK_SECRET) })
+    }
+    if (request.method === 'GET' && url.pathname === '/set-webhook') {
+      if (!env.SETUP_WEBHOOK_SECRET || url.searchParams.get('key') !== env.SETUP_WEBHOOK_SECRET) {
+        return new Response('Not authorized', { status: 403 })
+      }
+      if (!env.SETUP_BOT_TOKEN) return new Response('SETUP_BOT_TOKEN is not set in this Worker yet.', { status: 500 })
+      const hook = `https://api.telegram.org/bot${env.SETUP_BOT_TOKEN}/setWebhook`
+      const r = await fetch(hook, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          url: `${url.origin}/v1/hooks/telegram`,
+          secret_token: env.SETUP_WEBHOOK_SECRET,
+          allowed_updates: ['message', 'callback_query'],
+        }),
+      })
+      const text = await r.text()
+      return new Response(text, { status: r.status, headers: { 'content-type': 'application/json' } })
     }
     if (request.method === 'POST' && url.pathname === '/v1/hooks/telegram') {
       if (env.SETUP_WEBHOOK_SECRET) {
