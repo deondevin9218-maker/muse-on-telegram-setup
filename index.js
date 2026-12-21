@@ -27,10 +27,11 @@ const T = {
     genResult: (s) => 'TELEGRAM_WEBHOOK_SECRET\ntap the code to copy:\n\n<code>' + s + '</code>\n\nPut it in Cloudflare as a Secret, and use the same text in the step 5 link.',
     backHome: '⌂ Home', stepTitle: 'Step',
     checkAsk: 'Send: /check https://your-worker.workers.dev',
-    gate: 'To use this bot, request to join our channel first (admin approves), then tap I joined.',
+    gate: 'To use this bot, request to join our channel first, then tap I joined.',
     joinBtn: 'Request to join',
     joined: 'I joined ✅',
-    notYet: 'Not in the channel yet — request to join, wait for approval, then tap I joined.',
+    notYet: 'Not in the channel yet — tap Request to join, then tap I joined.',
+    approved: 'You are in — let us start.',
   },
   ar: {
     ask: 'Muse on Telegram\nاختر لغتك.',
@@ -50,10 +51,11 @@ const T = {
     genResult: (s) => 'TELEGRAM_WEBHOOK_SECRET\nاضغط على الكود لنسخه:\n\n<code>' + s + '</code>\n\nضعه في Cloudflare بنوع Secret، واستخدم نفس النص في رابط الخطوة 5.',
     backHome: '⌂ الرئيسية', stepTitle: 'خطوة',
     checkAsk: 'أرسل: /check https://your-worker.workers.dev',
-    gate: 'لاستخدام البوت، اطلب الانضمام لقناتنا الأول (الأدمن يوافق)، وبعدها اضغط انضممت.',
+    gate: 'لاستخدام البوت، اطلب الانضمام لقناتنا الأول وبعدين اضغط انضممت.',
     joinBtn: 'اطلب الانضمام',
     joined: 'انضممت ✅',
-    notYet: 'لسه مش في القناة — اطلب الانضمام، استنى الموافقة، وبعدين اضغط انضممت.',
+    notYet: 'لسه مش في القناة — اضغط اطلب الانضمام وبعدين اضغط انضممت.',
+    approved: 'أهلاً بيك — يلا نبدأ.',
   },
 }
 
@@ -151,6 +153,14 @@ async function checkWorker(env, chatId, url, lang) {
 }
 
 async function handleUpdate(env, update) {
+  if (update?.chat_join_request) {
+    const req = update.chat_join_request
+    const userId = req.from?.id
+    const chatId = req.chat?.id
+    if (!userId || !chatId) return
+    await api(env, 'approveChatJoinRequest', { chat_id: chatId, user_id: userId })
+    return sendPhoto(env, userId)
+  }
   if (update?.callback_query) {
     const q = update.callback_query
     await api(env, 'answerCallbackQuery', { callback_query_id: q.id })
@@ -205,7 +215,7 @@ export default {
       if (!env.SETUP_BOT_TOKEN) return new Response('SETUP_BOT_TOKEN is not set in this Worker yet.', { status: 500 })
       const r = await fetch(`https://api.telegram.org/bot${env.SETUP_BOT_TOKEN}/setWebhook`, {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ url: `${url.origin}/v1/hooks/telegram`, secret_token: env.SETUP_WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'] }),
+        body: JSON.stringify({ url: `${url.origin}/v1/hooks/telegram`, secret_token: env.SETUP_WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query', 'chat_join_request'] }),
       })
       return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json' } })
     }
