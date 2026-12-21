@@ -98,12 +98,30 @@ async function isMember(env, userId) {
   } catch { return false }
 }
 
-function gateKb() {
-  return { inline_keyboard: [[{ text: 'Request to join', callback_data: 'joinreq' }]] }
+async function joinLink(env) {
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${env.SETUP_BOT_TOKEN}/createChatInviteLink`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: channel(env), creates_join_request: true, name: 'setup bot' }),
+    })
+    const j = await r.json()
+    if (j?.ok && j.result?.invite_link) return j.result.invite_link
+    console.log('mk-invite-error', r.status, j?.description || JSON.stringify(j))
+  } catch (e) { console.log('mk-invite-error', e instanceof Error ? e.message : String(e)) }
+  return null
+}
+
+async function gateKb(env, lang) {
+  const L = T[lang || 'en']
+  const link = await joinLink(env)
+  const first = link
+    ? { text: L.joinBtn, url: link }
+    : { text: L.joinBtn, callback_data: 'joinreq' }
+  return { inline_keyboard: [[first], [{ text: L.joined, callback_data: 'joined' }]] }
 }
 
 async function sendGate(env, chatId) {
-  await api(env, 'sendMessage', { chat_id: chatId, text: T.en.gate + '\n' + T.ar.gate, reply_markup: gateKb() })
+  await api(env, 'sendMessage', { chat_id: chatId, text: T.en.gate + '\n' + T.ar.gate, reply_markup: await gateKb(env, 'en') })
 }
 
 function randomStr(n) {
@@ -171,7 +189,7 @@ async function handleUpdate(env, update) {
     const member = await isMember(env, q.from.id)
     if (data === 'joined') {
       if (member) return sendPhoto(env, chatId)
-      return api(env, 'sendMessage', { chat_id: chatId, text: T.en.notYet + '\n' + T.ar.notYet, reply_markup: gateKb() })
+      return api(env, 'sendMessage', { chat_id: chatId, text: T.en.notYet + '\n' + T.ar.notYet, reply_markup: await gateKb(env, 'en') })
     }
     if (!member) return sendGate(env, chatId)
     if (!msgId) return
