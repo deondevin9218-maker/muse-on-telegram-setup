@@ -213,7 +213,9 @@ export default {
     if (request.method === 'GET' && url.pathname === '/set-webhook') {
       if (!env.SETUP_WEBHOOK_SECRET || url.searchParams.get('key') !== env.SETUP_WEBHOOK_SECRET) return new Response('Not authorized', { status: 403 })
       if (!env.SETUP_BOT_TOKEN) return new Response('SETUP_BOT_TOKEN is not set in this Worker yet.', { status: 500 })
-      const r = await fetch(`https://api.telegram.org/bot${env.SETUP_BOT_TOKEN}/setWebhook`, {
+      const base = `https://api.telegram.org/bot${env.SETUP_BOT_TOKEN}`
+      await fetch(`${base}/deleteWebhook`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+      const r = await fetch(`${base}/setWebhook`, {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ url: `${url.origin}/v1/hooks/telegram`, secret_token: env.SETUP_WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query', 'chat_join_request'] }),
       })
