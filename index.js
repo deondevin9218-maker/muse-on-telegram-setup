@@ -1,7 +1,9 @@
-// Muse on Telegram — setup bot Worker (card UI, English + Arabic)
+// Muse on Telegram — setup bot Worker (card UI, English + Arabic, channel gate)
 // Bindings: SETUP_BOT_TOKEN, SETUP_WEBHOOK_SECRET
 
 const PHOTO = 'https://raw.githubusercontent.com/deondevin9218-maker/muse-on-telegram-setup/main/welcome.jpg'
+const CHANNEL = '@Agentnewsw'
+const CHANNEL_LINK = 'https://t.me/Agentnewsw'
 
 const T = {
   en: {
@@ -21,6 +23,9 @@ const T = {
     backHome: '⌂ Home', stepTitle: 'Step',
     checkAsk: 'Send: /check https://your-worker.workers.dev',
     secrets: (a, b, c) => 'Here are ready-made values — copy each into Cloudflare as asked.\n\nMCP_ADMIN_TOKEN:\n' + a + '\n\nCREDENTIAL_ENCRYPTION_KEY:\n' + b + '\n\nTELEGRAM_WEBHOOK_SECRET:\n' + c + '\n\nKeep them secret. Tap 🎲 Secrets again for fresh ones.',
+    gate: 'To use this bot, join our channel first.',
+    joined: 'I joined ✅',
+    notYet: 'You are not in the channel yet — join, then tap I joined.',
   },
   ar: {
     ask: 'Muse on Telegram\nاختر لغتك.',
@@ -39,6 +44,9 @@ const T = {
     backHome: '⌂ الرئيسية', stepTitle: 'خطوة',
     checkAsk: 'أرسل: /check https://your-worker.workers.dev',
     secrets: (a, b, c) => 'قيم جاهزة — انسخ كل واحدة إلى Cloudflare كما يُطلب.\n\nMCP_ADMIN_TOKEN:\n' + a + '\n\nCREDENTIAL_ENCRYPTION_KEY:\n' + b + '\n\nTELEGRAM_WEBHOOK_SECRET:\n' + c + '\n\nاحفظها سرًا. اضغط 🎲 أسرار لقيم جديدة.',
+    gate: 'لاستخدام هذا البوت، انضم إلى قناتنا أولاً.',
+    joined: 'انضممت ✅',
+    notYet: 'لم تنضم إلى القناة بعد — انضم ثم اضغط انضممت.',
   },
 }
 
@@ -69,6 +77,23 @@ async function api(env, method, payload) {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
   })
   return r.ok
+}
+
+async function isMember(env, userId) {
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${env.SETUP_BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(CHANNEL)}&user_id=${userId}`)
+    const j = await r.json()
+    const s = j?.result?.status
+    return Boolean(j.ok && (s === 'creator' || s === 'administrator' || s === 'member'))
+  } catch { return false }
+}
+
+function gateKb() {
+  return { inline_keyboard: [[{ text: 'Join channel', url: CHANNEL_LINK }], [{ text: 'I joined ✅', callback_data: 'joined' }]] }
+}
+
+async function sendGate(env, chatId) {
+  await api(env, 'sendMessage', { chat_id: chatId, text: T.en.gate, reply_markup: gateKb() })
 }
 
 function randomStr(n, alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789') {
@@ -127,7 +152,14 @@ async function handleUpdate(env, update) {
     const data = q.data || ''
     const chatId = q.message?.chat?.id
     const msgId = q.message?.message_id
-    if (!chatId || !msgId) return
+    if (!chatId) return
+    const member = await isMember(env, q.from.id)
+    if (data === 'joined') {
+      if (member) return sendPhoto(env, chatId)
+      return api(env, 'sendMessage', { chat_id: chatId, text: T.en.notYet, reply_markup: gateKb() })
+    }
+    if (!member) return sendGate(env, chatId)
+    if (!msgId) return
     if (data.startsWith('lang:')) {
       const lang = data.slice(5) === 'ar' ? 'ar' : 'en'
       return showCard(env, chatId, msgId, lang, 'home')
@@ -143,6 +175,7 @@ async function handleUpdate(env, update) {
   const msg = update?.message
   if (!msg || !msg.text) return
   const chatId = msg.chat.id
+  if (!(await isMember(env, msg.from.id))) return sendGate(env, chatId)
   const text = msg.text.trim()
   const lower = text.toLowerCase()
   if (lower === '/start' || lower === 'start' || lower === '/help' || lower === 'help') return sendPhoto(env, chatId)
