@@ -3,5 +3,12 @@
   "name": "muse-on-telegram-setup",
   "main": "index.js",
   "compatibility_date": "2026-12-01",
-  "observability": { "enabled": true }
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": true } },
+  "vars": {
+    "SETUP_CHANNEL_ID": "-1005937382344",
+    "SETUP_CHANNEL_LINK": "https://t.me/+WRpcW9juRaJkMTI0"
+  },
+  "kv_namespaces": [
+    { "binding": "SETUP_KV", "id": "ecff5a1a5f934edbb33e07e3e50cd9c1" }
+  ]
 }
