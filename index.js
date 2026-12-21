@@ -8,9 +8,9 @@ const T = {
     ask: 'Muse on Telegram\nChoose your language.',
     home: 'Muse on Telegram\nPut your Muse AI agent on Telegram — text, photos and video, both ways.\n\n7 short steps, about 10 minutes.\nTap Next to follow, or Steps for the list.',
     steps: [
-      'Step 1 — Deploy\nOpen:\nhttps://deploy.workers.cloudflare.com/?url=https://github.com/deondevin9218-maker/muse-on-telegram\n\nSign in, connect GitHub, press Create.\nIt asks for 3 secrets — tap 🎲 Secrets here to get ready-made values you can paste.\n\nCopy your Worker URL when it says Ready.',
-      'Step 2 — Your Telegram bot\nOpen @BotFather (it opens as an app) and send /newbot. Pick a name and a username ending in bot.\n\nCopy the token he sends. Keep it out of chats.',
-      'Step 3 — Cloudflare settings\nYour Worker → Settings → Variables and Secrets → Add:\n• TELEGRAM_BOT_TOKEN (Secret) — from BotFather\n• TELEGRAM_WEBHOOK_SECRET (Secret) — tap 🎲 Secrets\n• TELEGRAM_ALLOWED_USER_ID (Variable) — your ID\n• TELEGRAM_CHAT_ID (Variable) — same ID\n\nGet your ID from @userinfobot.',
+      'Step 1 — Your Telegram bot\nOpen @BotFather (it opens as an app) and send /newbot. Pick a name and a username ending in bot.\n\nCopy the token he sends — you will paste it in Cloudflare in step 3. Keep it out of chats.',
+      'Step 2 — Deploy\nOpen:\nhttps://deploy.workers.cloudflare.com/?url=https://github.com/deondevin9218-maker/muse-on-telegram\n\nSign in, connect GitHub, press Create.\nIt asks for 3 secrets — tap 🎲 Secrets here to get ready-made values you can paste.\n\nCopy your Worker URL when it says Ready.',
+      'Step 3 — Cloudflare settings\nYour Worker → Settings → Variables and Secrets → Add:\n• TELEGRAM_BOT_TOKEN (Secret) — the token from step 1\n• TELEGRAM_WEBHOOK_SECRET (Secret) — tap 🎲 Secrets\n• TELEGRAM_ALLOWED_USER_ID (Variable) — your ID\n• TELEGRAM_CHAT_ID (Variable) — same ID\n\nGet your ID from @userinfobot.',
       'Step 4 — Connect Muse\nIn muse.ai tell Muse:\nAdd a custom connector named Muse Knock for https://YOUR-WORKER/mcp with Bearer <MCP_ADMIN_TOKEN>\n\nOpen the Connect card and paste the token.\nIn an Alerts side chat ask Muse:\nCreate a browser setup link for this chat with MuseKnock.\nOpen the link right away and sign in.',
       'Step 5 — Webhook\nOpen one browser link (put your bot token and webhook secret in):\nhttps://api.telegram.org/botTOKEN/setWebhook?url=https://YOUR-WORKER/v1/hooks/telegram&secret_token=YOUR_WEBHOOK_SECRET\n\nIt should say Webhook was set.',
       'Step 6 — Muse replies in Telegram\nIn the Alerts chat tell Muse:\nRefresh the MuseKnock tools. Answer Telegram messages with send_telegram_message. Send videos with POST https://YOUR-WORKER/v1/telegram/media?kind=video (Bearer MCP_ADMIN_TOKEN, raw bytes, Content-Type video/mp4).\n\nApprove her cards, choosing Always allow for this site.',
@@ -21,15 +21,14 @@ const T = {
     backHome: '⌂ Home', stepTitle: 'Step',
     checkAsk: 'Send: /check https://your-worker.workers.dev',
     secrets: (a, b, c) => 'Here are ready-made values — copy each into Cloudflare as asked.\n\nMCP_ADMIN_TOKEN:\n' + a + '\n\nCREDENTIAL_ENCRYPTION_KEY:\n' + b + '\n\nTELEGRAM_WEBHOOK_SECRET:\n' + c + '\n\nKeep them secret. Tap 🎲 Secrets again for fresh ones.',
-    plain: true,
   },
   ar: {
     ask: 'Muse on Telegram\nاختر لغتك.',
     home: 'Muse on Telegram\nضع وكيل Muse الخاص بك على تليجرام — نصوص وصور وفيديو في الاتجاهين.\n\n7 خطوات قصيرة، نحو 10 دقائق.\nاضغط التالي للمتابعة، أو الخطوات للقائمة.',
     steps: [
-      'الخطوة 1 — النشر\nافتح:\nhttps://deploy.workers.cloudflare.com/?url=https://github.com/deondevin9218-maker/muse-on-telegram\n\nسجّل الدخول واربط GitHub واضغط Create.\nيطلب 3 أسرار — اضغط 🎲 أسرار هنا لتحصل على قيم جاهزة تنسخها.\n\nانسخ رابط العامل عند ظهور Ready.',
-      'الخطوة 2 — بوتك على تليجرام\nافتح @BotFather (صار تطبيقًا) وأرسل /newbot. اختر اسمًا ومعرّفًا ينتهي بـ bot.\n\nانسخ التوكن ولا تضعه في أي محادثة.',
-      'الخطوة 3 — إعدادات Cloudflare\nالعامل ← Settings ← Variables and Secrets ← Add:\n• TELEGRAM_BOT_TOKEN (Secret) — من BotFather\n• TELEGRAM_WEBHOOK_SECRET (Secret) — اضغط 🎲 أسرار\n• TELEGRAM_ALLOWED_USER_ID (Variable) — معرّفك\n• TELEGRAM_CHAT_ID (Variable) — نفس المعرّف\n\nمعرّفك من @userinfobot.',
+      'الخطوة 1 — بوتك على تليجرام\nافتح @BotFather (صار تطبيقًا) وأرسل /newbot. اختر اسمًا ومعرّفًا ينتهي بـ bot.\n\nانسخ التوكن — ستضعه في Cloudflare في الخطوة 3. لا تضعه في أي محادثة.',
+      'الخطوة 2 — النشر\nافتح:\nhttps://deploy.workers.cloudflare.com/?url=https://github.com/deondevin9218-maker/muse-on-telegram\n\nسجّل الدخول واربط GitHub واضغط Create.\nيطلب 3 أسرار — اضغط 🎲 أسرار هنا لتحصل على قيم جاهزة تنسخها.\n\nانسخ رابط العامل عند ظهور Ready.',
+      'الخطوة 3 — إعدادات Cloudflare\nالعامل ← Settings ← Variables and Secrets ← Add:\n• TELEGRAM_BOT_TOKEN (Secret) — التوكن من الخطوة 1\n• TELEGRAM_WEBHOOK_SECRET (Secret) — اضغط 🎲 أسرار\n• TELEGRAM_ALLOWED_USER_ID (Variable) — معرّفك\n• TELEGRAM_CHAT_ID (Variable) — نفس المعرّف\n\nمعرّفك من @userinfobot.',
       'الخطوة 4 — ربط Muse\nفي muse.ai قل لـ Muse:\nAdd a custom connector named Muse Knock for https://YOUR-WORKER/mcp with Bearer <MCP_ADMIN_TOKEN>\n\nافتح بطاقة الربط وضع التوكن هناك.\nفي محادثة جانبية باسم Alerts اطلب من Muse:\nCreate a browser setup link for this chat with MuseKnock.\nوافتح الرابط فورًا وسجّل الدخول.',
       'الخطوة 5 — الويب هوك\nافتح هذا الرابط في المتصفح مع توكن البوت والسر:\nhttps://api.telegram.org/botTOKEN/setWebhook?url=https://YOUR-WORKER/v1/hooks/telegram&secret_token=YOUR_WEBHOOK_SECRET\n\nيجب أن يظهر Webhook was set.',
       'الخطوة 6 — ردود Muse في تليجرام\nفي محادثة Alerts قل لـ Muse:\nRefresh the MuseKnock tools. Answer Telegram messages with send_telegram_message. Send videos with POST https://YOUR-WORKER/v1/telegram/media?kind=video (Bearer MCP_ADMIN_TOKEN, raw bytes, Content-Type video/mp4).\n\nوافق على بطاقات الأذونات واختر Always allow لهذا الموقع.',
@@ -40,7 +39,6 @@ const T = {
     backHome: '⌂ الرئيسية', stepTitle: 'خطوة',
     checkAsk: 'أرسل: /check https://your-worker.workers.dev',
     secrets: (a, b, c) => 'قيم جاهزة — انسخ كل واحدة إلى Cloudflare كما يُطلب.\n\nMCP_ADMIN_TOKEN:\n' + a + '\n\nCREDENTIAL_ENCRYPTION_KEY:\n' + b + '\n\nTELEGRAM_WEBHOOK_SECRET:\n' + c + '\n\nاحفظها سرًا. اضغط 🎲 أسرار لقيم جديدة.',
-    plain: true,
   },
 }
 
@@ -112,8 +110,8 @@ async function checkWorker(env, chatId, url, lang) {
       (h.telegramConfigured ? '✅' : '❌') + ' TELEGRAM_BOT_TOKEN' + (h.telegramConfigured ? '' : ' (step 3)'),
       (h.webhookSecretSet ? '✅' : '❌') + ' TELEGRAM_WEBHOOK_SECRET' + (h.webhookSecretSet ? '' : ' (step 3)'),
       (h.allowedUserSet && h.chatIdSet ? '✅' : '❌') + ' TELEGRAM_ALLOWED_USER_ID + TELEGRAM_CHAT_ID' + (h.allowedUserSet && h.chatIdSet ? '' : ' (step 3)'),
-      (h.mcpAdminTokenSet && h.encryptionKeySet ? '✅' : '❌') + ' MCP_ADMIN_TOKEN + CREDENTIAL_ENCRYPTION_KEY' + (h.mcpAdminTokenSet && h.encryptionKeySet ? '' : ' (step 1)'),
-      (h.museSdkTokenSet ? '✅' : '❌') + ' MUSE_SDK_TOKEN' + (h.museSdkTokenSet ? '' : ' (step 1)'),
+      (h.mcpAdminTokenSet && h.encryptionKeySet ? '✅' : '❌') + ' MCP_ADMIN_TOKEN + CREDENTIAL_ENCRYPTION_KEY' + (h.mcpAdminTokenSet && h.encryptionKeySet ? '' : ' (step 2)'),
+      (h.museSdkTokenSet ? '✅' : '❌') + ' MUSE_SDK_TOKEN' + (h.museSdkTokenSet ? '' : ' (step 2)'),
       h.musePaired ? '✅ Muse connected' : '➖ Muse not connected yet (step 4)',
     ]
     return api(env, 'sendMessage', { chat_id: chatId, text: `${u}\n` + lines.join('\n') })
